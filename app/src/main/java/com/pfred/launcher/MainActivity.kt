@@ -47,18 +47,19 @@ class MainActivity : AppCompatActivity() {
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         if (event.action == KeyEvent.ACTION_DOWN) {
-            val cmd = when (event.keyCode) {
-                KeyEvent.KEYCODE_DPAD_LEFT -> "LEFT"
-                KeyEvent.KEYCODE_DPAD_RIGHT -> "RIGHT"
-                KeyEvent.KEYCODE_DPAD_UP -> "UP"
-                KeyEvent.KEYCODE_DPAD_DOWN -> "DOWN"
-                KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER -> "OK"
-                else -> null
+            val code = event.keyCode
+            val cmd = when (code) {
+                KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_SYSTEM_NAVIGATION_LEFT, KeyEvent.KEYCODE_MEDIA_REWIND, KeyEvent.KEYCODE_MEDIA_PREVIOUS -> "LEFT"
+                KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_SYSTEM_NAVIGATION_RIGHT, KeyEvent.KEYCODE_MEDIA_FAST_FORWARD, KeyEvent.KEYCODE_MEDIA_NEXT -> "RIGHT"
+                KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_SYSTEM_NAVIGATION_UP, KeyEvent.KEYCODE_CHANNEL_UP -> "UP"
+                KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_SYSTEM_NAVIGATION_DOWN, KeyEvent.KEYCODE_CHANNEL_DOWN -> "DOWN"
+                KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER, KeyEvent.KEYCODE_BUTTON_A, KeyEvent.KEYCODE_SPACE -> "OK"
+                else -> "KEY_$code"
             }
-            if (cmd != null) {
-                webView.evaluateJavascript("if(window.onRemoteKey) window.onRemoteKey('$cmd');", null)
-                return true
+            webView.post {
+                webView.evaluateJavascript("window.onRemoteKey && window.onRemoteKey('$cmd');", null)
             }
+            if (!cmd.startsWith("KEY_")) return true
         }
         return super.dispatchKeyEvent(event)
     }
