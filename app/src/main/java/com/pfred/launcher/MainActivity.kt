@@ -16,7 +16,7 @@ import java.util.concurrent.TimeUnit
 
 class MainActivity : AppCompatActivity() {
 
-    // Sinric Pro bilgilerini buraya gir (portal.sinric.pro)
+    // Kendi Sinric Pro kodlarını tırnakların içine yapıştır
     private val SINRIC_APP_KEY = "5c045f9a-faa7-4def-870e-6df09d3f95ee"
     private val SINRIC_DEVICE_ID = "6b157be97d04ce9fd67ebd94"
 
@@ -83,11 +83,11 @@ class MainActivity : AppCompatActivity() {
                             "changeChannel" -> {
                                 val ch = value?.optJSONObject("channel")?.optString("name", "")?.lowercase() ?: ""
                                 when {
-                                    ch.contains("youtube") -> launchPackage("com.teamsmart.videomanager.tv", "com.google.android.youtube.tv")
-                                    ch.contains("spotify") -> launchPackage("com.spotify.tv.android")
-                                    ch.contains("prime") -> launchPackage("com.amazon.amazonvideo.livingroom")
-                                    ch.contains("exxen") -> launchPackage("com.exxen.android.tv")
-                                    ch.contains("netflix") -> launchPackage("com.netflix.ninja")
+                                    ch.contains("youtube") || ch.contains("smart") -> launchSmartTube()
+                                    ch.contains("spotify") -> launchFirstAvailable("com.spotify.tv.android")
+                                    ch.contains("prime") -> launchFirstAvailable("com.amazon.amazonvideo.livingroom")
+                                    ch.contains("exxen") -> launchFirstAvailable("com.exxen.android.tv")
+                                    ch.contains("netflix") -> launchFirstAvailable("com.netflix.ninja")
                                 }
                             }
                         }
@@ -101,18 +101,38 @@ class MainActivity : AppCompatActivity() {
         try { Runtime.getRuntime().exec("input keyevent $keyCode") } catch (_: Exception) {}
     }
 
-    private fun launchPackage(primary: String, fallback: String? = null) {
+    private fun launchSmartTube() {
+        launchFirstAvailable(
+            "com.teamsmart.videomanager.tv",
+            "com.liskovsoft.smarttubetv.beta",
+            "com.liskovsoft.smarttubetv",
+            "com.liskovsoft.videomanager2",
+            "com.google.android.youtube.tv"
+        )
+    }
+
+    private fun launchFirstAvailable(vararg packages: String) {
         val pm = packageManager
-        val intent = pm.getLeanbackLaunchIntentForPackage(primary)
-            ?: pm.getLaunchIntentForPackage(primary)
-            ?: fallback?.let { pm.getLeanbackLaunchIntentForPackage(it) ?: pm.getLaunchIntentForPackage(it) }
-        intent?.let { startActivity(it) }
+        for (pkg in packages) {
+            if (pkg.isBlank()) continue
+            val intent = pm.getLeanbackLaunchIntentForPackage(pkg) ?: pm.getLaunchIntentForPackage(pkg)
+            if (intent != null) {
+                startActivity(intent)
+                return
+            }
+        }
     }
 
     inner class TvBridge {
         @JavascriptInterface
-        fun launchApp(primary: String, fallback: String) = runOnUiThread {
-            launchPackage(primary, fallback.ifEmpty { null })
+        fun launchApp(pkgList: String) = runOnUiThread {
+            if (pkgList == "SMARTTUBE") launchSmartTube()
+            else launchFirstAvailable(*pkgList.split(",").toTypedArray())
+        }
+
+        @JavascriptInterface
+        fun setHdmi(keyCode: Int) = runOnUiThread {
+            switchHdmi(keyCode)
         }
 
         @JavascriptInterface
