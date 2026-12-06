@@ -145,19 +145,19 @@
     rows[r][c].classList.add('focused');
   }
 
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'ArrowRight') { c = (c + 1) % rows[r].length; updateFocus(); }
-    else if (e.key === 'ArrowLeft') { c = (c - 1 + rows[r].length) % rows[r].length; updateFocus(); }
-    else if (e.key === 'ArrowDown' && r < rows.length - 1) { r++; c = Math.min(c, rows[r].length - 1); updateFocus(); }
-    else if (e.key === 'ArrowUp' && r > 0) { r--; c = Math.min(c, rows[r].length - 1); updateFocus(); }
-    else if (e.key === 'Enter' || e.keyCode === 23) {
+  window.onRemoteKey = function(cmd) {
+    if (cmd === 'RIGHT') { c = (c + 1) % rows[r].length; updateFocus(); }
+    else if (cmd === 'LEFT') { c = (c - 1 + rows[r].length) % rows[r].length; updateFocus(); }
+    else if (cmd === 'DOWN' && r < rows.length - 1) { r++; c = Math.min(c, rows[r].length - 1); updateFocus(); }
+    else if (cmd === 'UP' && r > 0) { r--; c = Math.min(c, rows[r].length - 1); updateFocus(); }
+    else if (cmd === 'OK') {
       const el = rows[r][c];
       if (!window.AndroidBridge) return;
       if (el.dataset.action === 'settings') window.AndroidBridge.openSettings();
       else if (el.dataset.action === 'hdmi') window.AndroidBridge.setHdmi(parseInt(el.dataset.val, 10));
       else window.AndroidBridge.launchApp(el.dataset.val);
     }
-  });
+  };
 
   function updateClock() {
     const now = new Date();
