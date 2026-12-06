@@ -1,12 +1,14 @@
 package com.pfred.launcher
 
 import android.annotation.SuppressLint
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.media.AudioManager
 import android.media.tv.TvContract
-import android.media.tv.TvInputManager
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.provider.Settings
 import android.webkit.JavascriptInterface
 import android.webkit.WebView
@@ -26,6 +28,8 @@ class MainActivity : AppCompatActivity() {
     private lateinit var webView: WebView
     private lateinit var audioManager: AudioManager
     private var webSocket: WebSocket? = null
+    private val reconnectHandler = Handler(Looper.getMainLooper())
+    private var isConnecting = false
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -56,7 +60,14 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         if (::webView.isInitialized) webView.requestFocus()
-        sendPowerStateEvent("On")
+        if (webSocket == null) connectSinricPro() else sendPowerStateEvent("On")
+    }
+
+    private fun scheduleReconnect() {
+        isConnecting = false
+        webSocket = null
+        reconnectHandler.removeCallbacksAndMessages(null)
+        reconnectHandler.postDelayed({ connectSinricPro() }, 5000)
     }
 
     private fun sendPowerStateEvent(state: String) {
@@ -83,22 +94,33 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun connectSinricPro() {
-        if (SINRIC_APP_KEY.startsWith("BURAYA")) return
+        if (SINRIC_APP_KEY.startsWith("BURAYA") || isConnecting) return
+        isConnecting = true
+        try { webSocket?.close(1000, null) } catch (_: Exception) {}
+
         val client = OkHttpClient.Builder()
             .readTimeout(0, TimeUnit.MILLISECONDS)
-            .pingInterval(25, TimeUnit.SECONDS)
+            .pingInterval(20, TimeUnit.SECONDS)
             .build()
         val request = Request.Builder()
             .url("wss://ws.sinric.pro")
-            .addHeader("appkey", SINRIC_APP_KEY)
-            .addHeader("deviceids", SINRIC_DEVICE_ID)
+            .addHeader("appkey", SINRIC_APP_KEY.trim())
+            .addHeader("deviceids", SINRIC_DEVICE_ID.trim())
             .addHeader("platform", "android")
             .build()
 
         webSocket = client.newWebSocket(request, object : WebSocketListener() {
             override fun onOpen(ws: WebSocket, response: Response) {
-                // Bağlanır bağlanmaz TV'nin AÇIK (On) olduğunu Sinric Pro ve Alexa'ya bildir
+                isConnecting = false
                 sendPowerStateEvent("On")
+            }
+
+            override fun onFailure(ws: WebSocket, t: Throwable, response: Response?) {
+                scheduleReconnect()
+            }
+
+            override fun onClosed(ws: WebSocket, code: Int, reason: String) {
+                scheduleReconnect()
             }
 
             override fun onMessage(ws: WebSocket, text: String) {
@@ -139,7 +161,7 @@ class MainActivity : AppCompatActivity() {
                                     ch.contains("spotify") -> launchFirstAvailable("com.spotify.tv.android")
                                     ch.contains("prime") -> launchFirstAvailable("com.amazon.amazonvideo.livingroom")
                                     ch.contains("exxen") -> launchFirstAvailable("com.exxen.android.tv")
-                                    ch.contains("netflix") -> launchFirstAvailable("com.netflix.ninja")
+                                    ch.contains("netflix") -> launchFirstAvailable("com.netflix.mediaclient", "com.netflix.ninja")
                                 }
                             }
                         }
@@ -150,35 +172,32 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun switchHdmiByIndex(hdmiNumber: Int) {
-        try {
-            val tvManager = getSystemService(Context.TV_INPUT_SERVICE) as? TvInputManager
-            val inputs = tvManager?.tvInputList ?: emptyList()
-            val hdmiInputs = inputs.filter {
-                val label = it.loadLabel(this).toString().uppercase()
-                val id = it.id.uppercase()
-                label.contains("HDMI") || id.contains("HDMI")
-            }
-            val target = hdmiInputs.firstOrNull {
-                val label = it.loadLabel(this).toString().uppercase()
-                label.contains("HDMI $hdmiNumber") || label.contains("HDMI$hdmiNumber")
-            } ?: hdmiInputs.getOrNull(hdmiNumber - 1)
+        val hwId = when (hdmiNumber) {
+            1 -> "com.realtek.tv.passthrough/.hdmiinput.HDMITvInputService/HW151519232"
+            2 -> "com.realtek.tv.passthrough/.hdmiinput.HDMITvInputService/HW151519488"
+            else -> "com.realtek.tv.passthrough/.hdmiinput.HDMITvInputService/HW151519744"
+        }
+        val uri = TvContract.buildChannelUriForPassthroughInput(hwId)
 
-            if (target != null) {
-                val uri = TvContract.buildChannelUriForPassthroughInput(target.id)
-                val intent = Intent(Intent.ACTION_VIEW, uri).apply {
-                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                }
-                startActivity(intent)
-                return
+        try {
+            val intent = Intent("com.toptech.tv.action.TUNE", uri).apply {
+                component = ComponentName("com.toptech.tvmenu", "com.toptech.tvmenu.MainActivity")
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             }
+            startActivity(intent)
+            return
         } catch (_: Exception) {}
 
-        val keyCode = when (hdmiNumber) {
-            1 -> 243
-            2 -> 244
-            else -> 245
-        }
-        try { Runtime.getRuntime().exec("input keyevent $keyCode") } catch (_: Exception) {}
+        try {
+            val inputIntent = Intent("com.toptech.tv.action.INPUT_ACTIVITY").apply {
+                component = ComponentName("com.toptech.tvmenu", "com.toptech.tvmenu.input.InputActivity")
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            startActivity(inputIntent)
+            return
+        } catch (_: Exception) {}
+
+        launchFirstAvailable("com.toptech.tvmenu")
     }
 
     private fun launchSmartTube() {
