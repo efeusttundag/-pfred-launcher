@@ -4,6 +4,8 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
 import android.media.AudioManager
+import android.media.tv.TvContract
+import android.media.tv.TvInputManager
 import android.os.Bundle
 import android.provider.Settings
 import android.webkit.JavascriptInterface
@@ -12,6 +14,7 @@ import android.webkit.WebViewClient
 import androidx.appcompat.app.AppCompatActivity
 import okhttp3.*
 import org.json.JSONObject
+import java.util.UUID
 import java.util.concurrent.TimeUnit
 
 class MainActivity : AppCompatActivity() {
@@ -53,11 +56,38 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         if (::webView.isInitialized) webView.requestFocus()
+        sendPowerStateEvent("On")
+    }
+
+    private fun sendPowerStateEvent(state: String) {
+        val ws = webSocket ?: return
+        try {
+            val now = System.currentTimeMillis() / 1000
+            val eventJson = JSONObject().apply {
+                put("header", JSONObject().apply {
+                    put("payloadVersion", 2)
+                    put("signatureVersion", 1)
+                })
+                put("payload", JSONObject().apply {
+                    put("action", "setPowerState")
+                    put("cause", JSONObject().put("type", "PHYSICAL_INTERACTION"))
+                    put("createdAt", now)
+                    put("deviceId", SINRIC_DEVICE_ID)
+                    put("replyToken", UUID.randomUUID().toString())
+                    put("type", "event")
+                    put("value", JSONObject().put("state", state))
+                })
+            }
+            ws.send(eventJson.toString())
+        } catch (_: Exception) {}
     }
 
     private fun connectSinricPro() {
         if (SINRIC_APP_KEY.startsWith("BURAYA")) return
-        val client = OkHttpClient.Builder().readTimeout(0, TimeUnit.MILLISECONDS).build()
+        val client = OkHttpClient.Builder()
+            .readTimeout(0, TimeUnit.MILLISECONDS)
+            .pingInterval(25, TimeUnit.SECONDS)
+            .build()
         val request = Request.Builder()
             .url("wss://ws.sinric.pro")
             .addHeader("appkey", SINRIC_APP_KEY)
@@ -66,6 +96,11 @@ class MainActivity : AppCompatActivity() {
             .build()
 
         webSocket = client.newWebSocket(request, object : WebSocketListener() {
+            override fun onOpen(ws: WebSocket, response: Response) {
+                // Bağlanır bağlanmaz TV'nin AÇIK (On) olduğunu Sinric Pro ve Alexa'ya bildir
+                sendPowerStateEvent("On")
+            }
+
             override fun onMessage(ws: WebSocket, text: String) {
                 try {
                     val json = JSONObject(text)
@@ -75,6 +110,10 @@ class MainActivity : AppCompatActivity() {
 
                     runOnUiThread {
                         when (action) {
+                            "setPowerState" -> {
+                                val st = value?.optString("state", "On") ?: "On"
+                                sendPowerStateEvent(st)
+                            }
                             "adjustVolume" -> {
                                 val vol = value?.optInt("volume", 0) ?: 0
                                 val dir = if (vol >= 0) AudioManager.ADJUST_RAISE else AudioManager.ADJUST_LOWER
@@ -88,9 +127,9 @@ class MainActivity : AppCompatActivity() {
                             "selectInput" -> {
                                 val input = value?.optString("input", "")?.uppercase() ?: ""
                                 when {
-                                    input.contains("HDMI 1") -> switchHdmi(243)
-                                    input.contains("HDMI 2") -> switchHdmi(244)
-                                    input.contains("HDMI 3") -> switchHdmi(245)
+                                    input.contains("HDMI 1") -> switchHdmiByIndex(1)
+                                    input.contains("HDMI 2") -> switchHdmiByIndex(2)
+                                    input.contains("HDMI 3") -> switchHdmiByIndex(3)
                                 }
                             }
                             "changeChannel" -> {
@@ -110,18 +149,50 @@ class MainActivity : AppCompatActivity() {
         })
     }
 
-    private fun switchHdmi(keyCode: Int) {
+    private fun switchHdmiByIndex(hdmiNumber: Int) {
+        try {
+            val tvManager = getSystemService(Context.TV_INPUT_SERVICE) as? TvInputManager
+            val inputs = tvManager?.tvInputList ?: emptyList()
+            val hdmiInputs = inputs.filter {
+                val label = it.loadLabel(this).toString().uppercase()
+                val id = it.id.uppercase()
+                label.contains("HDMI") || id.contains("HDMI")
+            }
+            val target = hdmiInputs.firstOrNull {
+                val label = it.loadLabel(this).toString().uppercase()
+                label.contains("HDMI $hdmiNumber") || label.contains("HDMI$hdmiNumber")
+            } ?: hdmiInputs.getOrNull(hdmiNumber - 1)
+
+            if (target != null) {
+                val uri = TvContract.buildChannelUriForPassthroughInput(target.id)
+                val intent = Intent(Intent.ACTION_VIEW, uri).apply {
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+                startActivity(intent)
+                return
+            }
+        } catch (_: Exception) {}
+
+        val keyCode = when (hdmiNumber) {
+            1 -> 243
+            2 -> 244
+            else -> 245
+        }
         try { Runtime.getRuntime().exec("input keyevent $keyCode") } catch (_: Exception) {}
     }
 
     private fun launchSmartTube() {
-        launchFirstAvailable(
-            "com.teamsmart.videomanager.tv",
-            "com.liskovsoft.smarttubetv.beta",
-            "com.liskovsoft.smarttubetv",
-            "com.liskovsoft.videomanager2",
-            "com.google.android.youtube.tv"
-        )
+        val pm = packageManager
+        val installed = pm.getInstalledApplications(0)
+        val smartPkg = installed.map { it.packageName }.firstOrNull { pkg ->
+            val lower = pkg.lowercase()
+            lower.contains("smarttube") || lower.contains("teamsmart") || lower.contains("liskovsoft")
+        }
+        if (smartPkg != null) {
+            launchFirstAvailable(smartPkg)
+            return
+        }
+        launchFirstAvailable("com.google.android.youtube.tv")
     }
 
     private fun launchFirstAvailable(vararg packages: String) {
@@ -145,7 +216,13 @@ class MainActivity : AppCompatActivity() {
 
         @JavascriptInterface
         fun setHdmi(keyCode: Int) = runOnUiThread {
-            switchHdmi(keyCode)
+            val index = when (keyCode) {
+                243 -> 1
+                244 -> 2
+                245 -> 3
+                else -> keyCode
+            }
+            switchHdmiByIndex(index)
         }
 
         @JavascriptInterface
