@@ -47,7 +47,7 @@
     background: rgba(18, 18, 18, 0.86); border: 2px solid rgba(255,255,255,0.16);
     border-radius: 20px; width: 148px; height: 112px;
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
-    font-size: 15px; font-weight: 600; color: #d8d8d8;
+    font-size: 15px; font-weight: 600; color: #d8d8d8; cursor: pointer;
     transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease, color 0.14s ease;
   }
   .app-card svg { width: 34px; height: 34px; fill: currentColor; }
@@ -56,7 +56,7 @@
   .hdmi-btn {
     background: rgba(18, 18, 18, 0.82); border: 2px solid rgba(255,255,255,0.16);
     border-radius: 14px; padding: 11px 24px; font-size: 15px; font-weight: 600; color: #ccc;
-    display: flex; align-items: center; gap: 8px;
+    display: flex; align-items: center; gap: 8px; cursor: pointer;
     transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease, color 0.14s ease;
   }
   .hdmi-btn svg { width: 18px; height: 18px; fill: currentColor; }
@@ -81,7 +81,7 @@
   </div>
 
   <div class="glass calendar">
-    <div class="cal-title"><span>Önemli Günler</span><span>TR</span></div>
+    <div class="cal-title"><span>Önemli Günler</span><span id="key-debug">TR</span></div>
     <div class="cal-event"><span>1 Ocak</span> Yılbaşı</div>
     <div class="cal-event"><span>23 Nisan</span> Ulusal Egemenlik</div>
     <div class="cal-event"><span>19 Mayıs</span> Gençlik ve Spor</div>
@@ -91,42 +91,42 @@
 
 <div class="bottom-area">
   <div class="dock" data-row="0">
-    <div class="app-card focused" data-action="app" data-val="SMARTTUBE">
+    <div class="app-card focused" data-action="app" data-val="SMARTTUBE" onclick="triggerEl(this)">
       <svg viewBox="0 0 24 24"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.5 12 3.5 12 3.5s-7.5 0-9.4.6A3 3 0 0 0 .5 6.2C0 8.1 0 12 0 12s0 3.9.5 5.8a3 3 0 0 0 2.1 2.1c1.9.6 9.4.6 9.4.6s7.5 0 9.4-.6a3 3 0 0 0 2.1-2.1c.5-1.9.5-5.8.5-5.8s0-3.9-.5-5.8zM9.6 15.6V8.4l6.3 3.6-6.3 3.6z"/></svg>
       <span>SmartTube</span>
     </div>
-    <div class="app-card" data-action="app" data-val="com.spotify.tv.android">
+    <div class="app-card" data-action="app" data-val="com.spotify.tv.android" onclick="triggerEl(this)">
       <svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm4.6 14.4a.7.7 0 0 1-1 .2c-2.6-1.6-6-2-9.9-1.1a.7.7 0 1 1-.3-1.4c4.3-1 8-.6 11 1.3.3.2.4.7.2 1zm1.2-2.7a.9.9 0 0 1-1.2.3c-3-1.8-7.5-2.4-11-1.3a.9.9 0 1 1-.5-1.7c4-1.2 9-.6 12.4 1.5.4.2.6.8.3 1.2zm.1-2.8C14.3 8.8 8.4 8.6 5 9.6a1.1 1.1 0 1 1-.6-2.1c3.9-1.2 10.4-1 14.5 1.5a1.1 1.1 0 0 1-1 1.9z"/></svg>
       <span>Spotify</span>
     </div>
-    <div class="app-card" data-action="app" data-val="com.amazon.amazonvideo.livingroom">
+    <div class="app-card" data-action="app" data-val="com.amazon.amazonvideo.livingroom" onclick="triggerEl(this)">
       <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
       <span>Prime Video</span>
     </div>
-    <div class="app-card" data-action="app" data-val="com.exxen.android.tv">
+    <div class="app-card" data-action="app" data-val="com.exxen.android.tv" onclick="triggerEl(this)">
       <svg viewBox="0 0 24 24"><path d="M4 4h16v3H7v3.5h11v3H7V17h13v3H4V4z"/></svg>
       <span>Exxen</span>
     </div>
-    <div class="app-card" data-action="app" data-val="com.netflix.ninja">
+    <div class="app-card" data-action="app" data-val="com.netflix.ninja" onclick="triggerEl(this)">
       <svg viewBox="0 0 24 24"><path d="M6 2h3.5l5 13.5V2H18v20h-3.5l-5-13.5V22H6V2z"/></svg>
       <span>Netflix</span>
     </div>
-    <div class="app-card" data-action="settings" data-val="">
+    <div class="app-card" data-action="settings" data-val="" onclick="triggerEl(this)">
       <svg viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.31.06-.63.06-.94s-.02-.63-.06-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.6-.22l-2.39.96a7.1 7.1 0 0 0-1.62-.94l-.36-2.54a.49.49 0 0 0-.49-.42h-3.84a.49.49 0 0 0-.49.42l-.36 2.54c-.58.23-1.12.54-1.62.94l-2.39-.96a.5.5 0 0 0-.6.22L2.7 8.84a.5.5 0 0 0 .12.64l2.03 1.58c-.04.31-.06.63-.06.94s.02.63.06.94l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32a.5.5 0 0 0 .6.22l2.39-.96c.5.4 1.04.71 1.62.94l.36 2.54a.49.49 0 0 0 .49.42h3.84a.49.49 0 0 0 .49-.42l.36-2.54c.58-.23 1.12-.54 1.62-.94l2.39.96a.5.5 0 0 0 .6-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/></svg>
       <span>Ayarlar</span>
     </div>
   </div>
 
   <div class="hdmi-bar" data-row="1">
-    <div class="hdmi-btn" data-action="hdmi" data-val="243">
+    <div class="hdmi-btn" data-action="hdmi" data-val="243" onclick="triggerEl(this)">
       <svg viewBox="0 0 24 24"><path d="M18 7V4c0-1.1-.9-2-2-2H8c-1.1 0-2 .9-2 2v3H5v6l3 6v3h8v-3l3-6V7h-1zM8 4h8v3h-2V5h-1v2h-2V5h-1v2H8V4z"/></svg>
       <span>HDMI 1</span>
     </div>
-    <div class="hdmi-btn" data-action="hdmi" data-val="244">
+    <div class="hdmi-btn" data-action="hdmi" data-val="244" onclick="triggerEl(this)">
       <svg viewBox="0 0 24 24"><path d="M18 7V4c0-1.1-.9-2-2-2H8c-1.1 0-2 .9-2 2v3H5v6l3 6v3h8v-3l3-6V7h-1zM8 4h8v3h-2V5h-1v2h-2V5h-1v2H8V4z"/></svg>
       <span>HDMI 2</span>
     </div>
-    <div class="hdmi-btn" data-action="hdmi" data-val="245">
+    <div class="hdmi-btn" data-action="hdmi" data-val="245" onclick="triggerEl(this)">
       <svg viewBox="0 0 24 24"><path d="M18 7V4c0-1.1-.9-2-2-2H8c-1.1 0-2 .9-2 2v3H5v6l3 6v3h8v-3l3-6V7h-1zM8 4h8v3h-2V5h-1v2h-2V5h-1v2H8V4z"/></svg>
       <span>HDMI 3</span>
     </div>
@@ -145,18 +145,20 @@
     rows[r][c].classList.add('focused');
   }
 
+  function triggerEl(el) {
+    if (!window.AndroidBridge) return;
+    if (el.dataset.action === 'settings') window.AndroidBridge.openSettings();
+    else if (el.dataset.action === 'hdmi') window.AndroidBridge.setHdmi(parseInt(el.dataset.val, 10));
+    else window.AndroidBridge.launchApp(el.dataset.val);
+  }
+
   window.onRemoteKey = function(cmd) {
+    document.getElementById('key-debug').textContent = cmd;
     if (cmd === 'RIGHT') { c = (c + 1) % rows[r].length; updateFocus(); }
     else if (cmd === 'LEFT') { c = (c - 1 + rows[r].length) % rows[r].length; updateFocus(); }
     else if (cmd === 'DOWN' && r < rows.length - 1) { r++; c = Math.min(c, rows[r].length - 1); updateFocus(); }
     else if (cmd === 'UP' && r > 0) { r--; c = Math.min(c, rows[r].length - 1); updateFocus(); }
-    else if (cmd === 'OK') {
-      const el = rows[r][c];
-      if (!window.AndroidBridge) return;
-      if (el.dataset.action === 'settings') window.AndroidBridge.openSettings();
-      else if (el.dataset.action === 'hdmi') window.AndroidBridge.setHdmi(parseInt(el.dataset.val, 10));
-      else window.AndroidBridge.launchApp(el.dataset.val);
-    }
+    else if (cmd === 'OK') { triggerEl(rows[r][c]); }
   };
 
   function updateClock() {
