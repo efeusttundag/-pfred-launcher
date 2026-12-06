@@ -67,7 +67,7 @@
   }
 </style>
 </head>
-<body>
+<body tabindex="0">
 <div class="overlay"></div>
 
 <div class="top-bar">
@@ -81,7 +81,7 @@
   </div>
 
   <div class="glass calendar">
-    <div class="cal-title"><span>Önemli Günler</span><span id="key-debug">TR</span></div>
+    <div class="cal-title"><span>Önemli Günler</span><span>TR</span></div>
     <div class="cal-event"><span>1 Ocak</span> Yılbaşı</div>
     <div class="cal-event"><span>23 Nisan</span> Ulusal Egemenlik</div>
     <div class="cal-event"><span>19 Mayıs</span> Gençlik ve Spor</div>
@@ -138,7 +138,7 @@
     Array.from(document.querySelectorAll('[data-row="0"] > div')),
     Array.from(document.querySelectorAll('[data-row="1"] > div'))
   ];
-  let r = 0, c = 0;
+  let r = 0, c = 0, lastCmdTime = 0;
 
   function updateFocus() {
     rows.flat().forEach(el => el.classList.remove('focused'));
@@ -153,13 +153,25 @@
   }
 
   window.onRemoteKey = function(cmd) {
-    document.getElementById('key-debug').textContent = cmd;
+    const now = Date.now();
+    if (now - lastCmdTime < 60) return;
+    lastCmdTime = now;
     if (cmd === 'RIGHT') { c = (c + 1) % rows[r].length; updateFocus(); }
     else if (cmd === 'LEFT') { c = (c - 1 + rows[r].length) % rows[r].length; updateFocus(); }
     else if (cmd === 'DOWN' && r < rows.length - 1) { r++; c = Math.min(c, rows[r].length - 1); updateFocus(); }
     else if (cmd === 'UP' && r > 0) { r--; c = Math.min(c, rows[r].length - 1); updateFocus(); }
     else if (cmd === 'OK') { triggerEl(rows[r][c]); }
   };
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight' || e.keyCode === 22) window.onRemoteKey('RIGHT');
+    else if (e.key === 'ArrowLeft' || e.keyCode === 21) window.onRemoteKey('LEFT');
+    else if (e.key === 'ArrowDown' || e.keyCode === 20) window.onRemoteKey('DOWN');
+    else if (e.key === 'ArrowUp' || e.keyCode === 19) window.onRemoteKey('UP');
+    else if (e.key === 'Enter' || e.keyCode === 23) window.onRemoteKey('OK');
+  });
+
+  window.onload = () => document.body.focus();
 
   function updateClock() {
     const now = new Date();
