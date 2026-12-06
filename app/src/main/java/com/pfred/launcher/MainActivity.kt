@@ -32,34 +32,46 @@ class MainActivity : AppCompatActivity() {
 
         webView = WebView(this).apply {
             setBackgroundColor(0xFF0A0A0A.toInt())
-            isFocusable = false
-            isFocusableInTouchMode = false
+            isFocusable = true
+            isFocusableInTouchMode = true
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
             settings.allowFileAccess = true
-            webViewClient = WebViewClient()
+            webViewClient = object : WebViewClient() {
+                override fun onPageFinished(view: WebView?, url: String?) {
+                    super.onPageFinished(view, url)
+                    view?.requestFocus()
+                }
+            }
             addJavascriptInterface(TvBridge(), "AndroidBridge")
             loadUrl("file:///android_asset/index.html")
         }
         setContentView(webView)
+        webView.requestFocus()
         connectSinricPro()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (::webView.isInitialized) {
+            webView.requestFocus()
+        }
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         if (event.action == KeyEvent.ACTION_DOWN) {
-            val code = event.keyCode
-            val cmd = when (code) {
-                KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_SYSTEM_NAVIGATION_LEFT, KeyEvent.KEYCODE_MEDIA_REWIND, KeyEvent.KEYCODE_MEDIA_PREVIOUS -> "LEFT"
-                KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_SYSTEM_NAVIGATION_RIGHT, KeyEvent.KEYCODE_MEDIA_FAST_FORWARD, KeyEvent.KEYCODE_MEDIA_NEXT -> "RIGHT"
-                KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_SYSTEM_NAVIGATION_UP, KeyEvent.KEYCODE_CHANNEL_UP -> "UP"
-                KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_SYSTEM_NAVIGATION_DOWN, KeyEvent.KEYCODE_CHANNEL_DOWN -> "DOWN"
-                KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER, KeyEvent.KEYCODE_BUTTON_A, KeyEvent.KEYCODE_SPACE -> "OK"
-                else -> "KEY_$code"
+            val cmd = when (event.keyCode) {
+                KeyEvent.KEYCODE_DPAD_LEFT -> "LEFT"
+                KeyEvent.KEYCODE_DPAD_RIGHT -> "RIGHT"
+                KeyEvent.KEYCODE_DPAD_UP -> "UP"
+                KeyEvent.KEYCODE_DPAD_DOWN -> "DOWN"
+                KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER -> "OK"
+                else -> null
             }
-            webView.post {
-                webView.evaluateJavascript("window.onRemoteKey && window.onRemoteKey('$cmd');", null)
+            if (cmd != null) {
+                webView.evaluateJavascript("if(window.onRemoteKey){window.onRemoteKey('$cmd');}", null)
+                return true
             }
-            if (!cmd.startsWith("KEY_")) return true
         }
         return super.dispatchKeyEvent(event)
     }
