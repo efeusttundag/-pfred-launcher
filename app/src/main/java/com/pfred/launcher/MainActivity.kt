@@ -5,7 +5,6 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.media.AudioManager
-import android.media.tv.TvContract
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -149,9 +148,9 @@ class MainActivity : AppCompatActivity() {
                             "selectInput" -> {
                                 val input = value?.optString("input", "")?.uppercase() ?: ""
                                 when {
-                                    input.contains("HDMI 1") -> switchHdmiByIndex(1)
-                                    input.contains("HDMI 2") -> switchHdmiByIndex(2)
-                                    input.contains("HDMI 3") -> switchHdmiByIndex(3)
+                                    input.contains("HDMI 1") || input.contains("HDMI1") -> switchHdmiByIndex(1)
+                                    input.contains("HDMI 2") || input.contains("HDMI2") -> switchHdmiByIndex(2)
+                                    input.contains("HDMI 3") || input.contains("HDMI3") -> switchHdmiByIndex(3)
                                 }
                             }
                             "changeChannel" -> {
@@ -172,17 +171,20 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun switchHdmiByIndex(hdmiNumber: Int) {
-        val hwId = when (hdmiNumber) {
-            1 -> "com.realtek.tv.passthrough/.hdmiinput.HDMITvInputService/HW151519232"
-            2 -> "com.realtek.tv.passthrough/.hdmiinput.HDMITvInputService/HW151519488"
-            else -> "com.realtek.tv.passthrough/.hdmiinput.HDMITvInputService/HW151519744"
+        val action = when (hdmiNumber) {
+            1 -> "com.toptech.tv.action.HDMI1"
+            2 -> "com.toptech.tv.action.HDMI2"
+            else -> "com.toptech.tv.action.HDMI3"
         }
-        val uri = TvContract.buildChannelUriForPassthroughInput(hwId)
 
         try {
-            val intent = Intent("com.toptech.tv.action.TUNE", uri).apply {
+            val intent = Intent(action).apply {
                 component = ComponentName("com.toptech.tvmenu", "com.toptech.tvmenu.MainActivity")
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                addFlags(
+                    Intent.FLAG_ACTIVITY_NEW_TASK or
+                    Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                    Intent.FLAG_ACTIVITY_SINGLE_TOP
+                )
             }
             startActivity(intent)
             return
@@ -194,10 +196,7 @@ class MainActivity : AppCompatActivity() {
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             }
             startActivity(inputIntent)
-            return
         } catch (_: Exception) {}
-
-        launchFirstAvailable("com.toptech.tvmenu")
     }
 
     private fun launchSmartTube() {
