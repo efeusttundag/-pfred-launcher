@@ -6,7 +6,6 @@ import android.content.Intent
 import android.media.AudioManager
 import android.os.Bundle
 import android.provider.Settings
-import android.view.KeyEvent
 import android.webkit.JavascriptInterface
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -53,27 +52,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
-        if (::webView.isInitialized) {
-            webView.requestFocus()
-        }
-    }
-
-    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
-        if (event.action == KeyEvent.ACTION_DOWN) {
-            val cmd = when (event.keyCode) {
-                KeyEvent.KEYCODE_DPAD_LEFT -> "LEFT"
-                KeyEvent.KEYCODE_DPAD_RIGHT -> "RIGHT"
-                KeyEvent.KEYCODE_DPAD_UP -> "UP"
-                KeyEvent.KEYCODE_DPAD_DOWN -> "DOWN"
-                KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER -> "OK"
-                else -> null
-            }
-            if (cmd != null) {
-                webView.evaluateJavascript("if(window.onRemoteKey){window.onRemoteKey('$cmd');}", null)
-                return true
-            }
-        }
-        return super.dispatchKeyEvent(event)
+        if (::webView.isInitialized) webView.requestFocus()
     }
 
     private fun connectSinricPro() {
